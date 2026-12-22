@@ -224,7 +224,7 @@ function drawAct() {
   const b = live.brief, L = b?.headline; $("headline").textContent = L ? b.headline : D.brief.headline; $("subline").textContent = L ? b.sub : D.brief.sub;
   const acts = L && b.actions?.length ? b.actions.map(a => ({t: a.title, x: a.text, h: link(a.url, "Source")})) : D.brief.actions.map(a => ({t: a.t, x: a.x, h: a.s.map(src).join(", ")})); act = (act + acts.length) % acts.length; const a = acts[act];
   $("act").innerHTML = `<h3>${esc(a.t)}</h3><p>${esc(a.x)}</p><p class="src">${a.h}</p>`;
-  $("actpager").innerHTML = `<button class="round" type="button" data-act="-1" aria-label="Previous point">${PREV}</button><button class="round" type="button" data-act="1" aria-label="Next point">${NEXT}</button><span>${act + 1} of ${acts.length} to act on</span>`;
+  $("actpager").innerHTML = `<button class="round" type="button" data-act="-1" aria-label="Previous point">${PREV}</button><button class="round" type="button" data-act="1" aria-label="Next point">${NEXT}</button><span>${act + 1} of ${acts.length} to act on${self.deskSite ? ", " + nice(D.asOf) : ""}</span>`;
   if (H) { const w = H.ships.filter(s => s.s === "waiting"), top = Object.keys(H.ports).map(p => [p, count(w.filter(s => s.p === p))]).sort((a, b) => b[1] - a[1])[0]; $("shipday").innerHTML = `<button type="button" data-lens-go="ships">${plural(count(H.ships), "ship")} with farm cargo</button> at or near Indian ports; ${top[1]} are waiting at ${esc(H.ports[top[0]].n)}.`; }
   const n = dated()[0]; $("nextday").innerHTML = n ? `<a href="#news" data-days="1">${n.n === 0 ? "Today" : `In ${n.n} ${n.n === 1 ? "day" : "days"}`}</a>: ${esc(n.t)}` : "";
   fitToday();
