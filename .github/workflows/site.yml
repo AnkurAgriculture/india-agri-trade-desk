@@ -1,0 +1,94 @@
+name: Update data and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "40 1 * * *" # every day, 07:10 in India: ship totals, rupee rate, World Bank prices
+    - cron: "20 3 5 * *" # the 5th of each month, 08:50 in India: who buys from whom
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to refresh
+        type: choice
+        options: [daily, trade, nothing]
+        default: daily
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    outputs:
+      failed: ${{ steps.ships.outcome == 'failure' || steps.prices.outcome == 'failure' || steps.trade.outcome == 'failure' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Ship totals
+        id: ships
+        if: github.event.schedule == '40 1 * * *' || inputs.what == 'daily'
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python3 update/run.py ships --totals
+
+      - name: World prices and rupee rate
+        id: prices
+        if: github.event.schedule == '40 1 * * *' || inputs.what == 'daily'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 update/run.py prices
+
+      - name: Who buys from whom
+        id: trade
+        if: github.event.schedule == '20 3 5 * *' || inputs.what == 'trade'
+        continue-on-error: true
+        timeout-minutes: 60
+        run: python3 update/run.py trade
+
+      - name: Save what changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/ships.json site/prices.json site/trade.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update data"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publish:
+    needs: update
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # The site stays up on its last good data; a red run is how GitHub lets the owner know.
+  report:
+    needs: [update, publish]
+    if: needs.update.outputs.failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::A data source could not be read. The site still shows its last good data. See the update job for which one."
+          exit 1
