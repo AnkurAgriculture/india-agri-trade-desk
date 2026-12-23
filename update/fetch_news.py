@@ -22,10 +22,9 @@ strict = lambda t: bool(SHIP.search(t) or (CROP.search(t) and (TRADE.search(t) o
 crops = lambda t: bool(CROP.search(t) or SHIP.search(t)) and not W(r"tender|bids? for|quotation|recruitment|vacancy|corrigendum").search(t)
 europe = lambda t: bool(INDIA.search(t) or re.search(r"deforestation|(?:food|agri\w*|rice|sugar|spices?|coffee|tea).*imports?|imports? of", t, re.I))
 line = lambda t: bool(W(r"india|indian sub ?continent|worldwide|middle east|gulf|red sea|suez|hormuz").search(t))
+# DGFT is left out: its site refuses requests from GitHub's servers.
 FEEDS = [  # source, address, how to read it, which titles count
     ("Press Information Bureau", "https://www.pib.gov.in/allRel.aspx?reg=48&lang=1", "pib", strict),
-    ("DGFT", "https://www.dgft.gov.in/CP/?opt=notification", "dgft", crops),
-    ("DGFT", "https://www.dgft.gov.in/CP/index.jsp?opt=public-notice", "dgft", crops),
     ("APEDA", "https://apeda.gov.in/announcements", "apeda", lambda t: not W(r"tenders?|bids?|quotations?|layout plan|recruitment|vacancy|corrigendum|empanelment|walk-in|interview|posts? of|filling up").search(t)),
     ("Reserve Bank of India", "https://www.rbi.org.in/pressreleases_rss.xml", "rss", lambda t: bool(re.search(r"monetary policy|export|foreign trade", t, re.I))),
     ("FAO", "https://www.fao.org/feeds/fao-newsroom-rss", "rss", farm),
@@ -84,14 +83,6 @@ def rss(body, _):
 def pib(body, base):  # today's releases, without times: the first scan that sees one sets its time
     for u, t in re.findall(r"<a[^>]+href=['\"]?([^'\" >]*PRID=\d+[^'\" >]*)[^>]*>(.*?)</a>", body, re.S):
         yield clean(t), "https://www.pib.gov.in/PressReleasePage.aspx?PRID=" + re.search(r"PRID=(\d+)", u)[1] + "&reg=48&lang=1", None, False
-
-
-def dgft(body, base):
-    for row in re.findall(r"<tr>\s*<td>\d+</td>.*?</tr>", body, re.S)[:40]:
-        cells = [clean(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
-        link, stamp = re.search(r'href="(https://content\.dgft\.gov\.in/[^"]+)"', row), next((c for c in cells if re.fullmatch(r"\d\d/\d\d/\d{4} \d\d:\d\d:\d\d", c)), None)
-        if link and stamp and len(cells) > 3:
-            yield cells[3], clean(link[1]), dt.datetime.strptime(stamp, "%d/%m/%Y %H:%M:%S").replace(tzinfo=IST), False
 
 
 def apeda(body, base):

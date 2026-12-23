@@ -6,7 +6,7 @@ A one-screen map workbench for India's farm trade: ships at Indian ports, who bu
 
 | Data | How often it is checked | Source |
 |---|---|---|
-| Latest farm-trade headlines (title, link, time, source) | About every 15 minutes | 22 feeds and pages from the trusted list, read by `update/fetch_news.py` |
+| Latest farm-trade headlines (title, link, time, source) | About every 15 minutes | 20 feeds and pages from the trusted list, read by `update/fetch_news.py`. DGFT refuses the scanner, so its notices are not in it |
 | Ships a day through Hormuz, the Red Sea, Suez, the Cape and Malacca | Daily | [IMF PortWatch](https://portwatch.imf.org/) |
 | Ships at Indian ports, as totals by port, cargo and stage | Daily | [V-Ocean port line-ups](https://www.voceanship.com/country/india/vessel-schedule-line-up) |
 | Rupee rate | Daily | European Central Bank rates through [Frankfurter](https://frankfurter.dev) |

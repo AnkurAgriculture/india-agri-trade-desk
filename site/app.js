@@ -383,7 +383,7 @@ function drawHeads() {
 }
 function sayScan() {
   const at = self.deskSite ? heads?.at : live.scan?.updatedAt, t = at && (ago(at) === "now" ? "Scanned just now" : `Last scan ${ago(at)} ago`), late = at && Date.now() - new Date(at) > 45 * 6e4;
-  $("scansay").textContent = self.deskSite ? at ? `${t}. ${heads.ok} of ${heads.of} feeds answered. ${late ? "GitHub's timer is running late, so newer stories may be missing." : "The next one is due within about 15 minutes."}` : "The headline file could not be read. Trying again in a few minutes."
+  $("scansay").textContent = self.deskSite ? at ? `${t}. ${heads.ok} of ${heads.of} feeds answered${heads.failed?.length ? `, but not ${heads.failed.join(", ")}` : ""}. ${late ? "GitHub's timer is running late, so newer stories may be missing." : "The next one is due within about 15 minutes."}` : "The headline file could not be read. Trying again in a few minutes."
     : scanning ? "Searching the trusted sites now." : `${t ? t + ". " : ""}${cap.search ? "Each scan is a web search on your Claude plan." : "Scanning needs Claude, which is not available in this view."}`;
 }
 async function readHeads() {
