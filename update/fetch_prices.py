@@ -1,6 +1,7 @@
-"""World Bank monthly commodity prices (CC BY 4.0) and the daily dollar rate in rupees (European Central Bank rates through frankfurter.dev). No key needed.
+"""World Bank monthly commodity prices (CC BY 4.0), the daily dollar rate in rupees (European Central Bank rates through frankfurter.dev)
+and ships a day through five sea passages (IMF PortWatch). No key needed.
 Usage: python3 fetch_prices.py <prices.json>"""
-import datetime, io, json, re, sys, urllib.request, zipfile
+import datetime, io, json, re, sys, urllib.parse, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 
 PAGE = "https://www.worldbank.org/en/research/commodity-markets"
@@ -55,6 +56,34 @@ def rupee():
     return {"v": v1, "d": d1, "prev": v0, "prevDate": d0, "days": days[-60:]}
 
 
+def passages():
+    """Average ships a day over the last seven days on record, beside the 2025 average."""
+    base = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?"
+    names = {"Strait of Hormuz": "hormuz", "Bab el-Mandeb Strait": "redsea", "Suez Canal": "suez", "Cape of Good Hope": "cape", "Malacca Strait": "malacca"}
+    here = "portname IN (%s) AND date %s" % (",".join(f"'{n}'" for n in names), "{}")
+    ask = lambda **q: [f["attributes"] for f in json.loads(get(base + urllib.parse.urlencode({**q, "f": "json"})))["features"]]
+    since = datetime.date.today() - datetime.timedelta(days=45)
+    rows = ask(where=here.format(f">= DATE '{since}'"), outFields="date,portname,n_total", orderByFields="date DESC", resultRecordCount=400)
+    day = lambda v: str(v)[:10] if isinstance(v, str) else datetime.datetime.fromtimestamp(v / 1000, datetime.timezone.utc).date().isoformat()
+    last = min(max(day(r["date"]) for r in rows if r["portname"] == n) for n in names)
+    start = (datetime.date.fromisoformat(last) - datetime.timedelta(days=6)).isoformat()
+    stats = json.dumps([{"statisticType": "avg", "onStatisticField": "n_total", "outStatisticFieldName": "a"}])
+    usual = {r["portname"]: r["a"] for r in ask(where=here.format("BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'"), groupByFieldsForStatistics="portname", outStatistics=stats)}
+    out = {}
+    for n, i in names.items():
+        week = [r["n_total"] for r in rows if r["portname"] == n and start <= day(r["date"]) <= last]
+        if len(week) != 7:
+            raise ValueError(f"{n} has {len(week)} days in the week to {last}")
+        out[i] = [round(sum(week) / 7, 1), round(usual[n], 1)]
+    return {"d": last, "v": out}
+
+
 pink, series = monthly()
-json.dump({"inr": rupee(), "pink": pink, "series": series}, open(sys.argv[1], "w"), separators=(",", ":"))
+data = {"inr": rupee(), "pink": pink, "series": series}
+try:
+    data["transits"] = passages()
+    print("ships a day, week to", data["transits"]["d"], data["transits"]["v"])
+except (OSError, ValueError, KeyError) as e:  # the page then shows its last known counts with their date
+    print("PortWatch could not be read:", repr(e)[:150])
+json.dump(data, open(sys.argv[1], "w"), separators=(",", ":"))
 print(pink["t"], series["labels"][0], "to", series["labels"][-1])

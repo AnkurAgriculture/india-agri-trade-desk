@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "40 1 * * *" # every day, 07:10 in India: ship totals, rupee rate, World Bank prices
-    - cron: "20 3 5 * *" # the 5th of each month, 08:50 in India: who buys from whom
+    - cron: "43 1 * * *" # every day, 07:13 in India: ship totals, rupee rate, World Bank prices, ships a day through the straits
+    - cron: "23 3 5,12 * *" # the 5th and 12th of each month, 08:53 in India: who buys from whom
   workflow_dispatch:
     inputs:
       what:
@@ -36,21 +36,21 @@ jobs:
 
       - name: Ship totals
         id: ships
-        if: github.event.schedule == '40 1 * * *' || inputs.what == 'daily'
+        if: github.event.schedule == '43 1 * * *' || inputs.what == 'daily'
         continue-on-error: true
         timeout-minutes: 15
         run: python3 update/run.py ships --totals
 
       - name: World prices and rupee rate
         id: prices
-        if: github.event.schedule == '40 1 * * *' || inputs.what == 'daily'
+        if: github.event.schedule == '43 1 * * *' || inputs.what == 'daily'
         continue-on-error: true
         timeout-minutes: 5
         run: python3 update/run.py prices
 
       - name: Who buys from whom
         id: trade
-        if: github.event.schedule == '20 3 5 * *' || inputs.what == 'trade'
+        if: github.event.schedule == '23 3 5,12 * *' || inputs.what == 'trade'
         continue-on-error: true
         timeout-minutes: 60
         run: python3 update/run.py trade

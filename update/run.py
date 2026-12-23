@@ -1,8 +1,8 @@
 """Refreshes the site's own data files. No Claude, no account and no key needed: Python 3 and Google Chrome.
   python3 update/run.py ships [--totals]   port line-ups, about 2 minutes, worth doing daily; --totals leaves out ship names
-  python3 update/run.py prices             World Bank monthly prices and the daily rupee rate, a few seconds
+  python3 update/run.py prices             World Bank monthly prices, the daily rupee rate and ships a day through the straits, a few seconds
   python3 update/run.py trade [year]       who buys from whom, about 20 minutes, worth doing monthly
-New files replace the old ones only when they look complete."""
+Headlines have their own script, fetch_news.py. New files replace the old ones only when they look complete."""
 import datetime, json, os, shutil, subprocess, sys, tempfile, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))

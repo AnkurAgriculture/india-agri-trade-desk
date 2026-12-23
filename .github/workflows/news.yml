@@ -1,0 +1,52 @@
+name: Scan headlines
+
+# GitHub often starts timed runs late and sometimes skips one, so this asks twice as often as needed.
+# A run that finds a scan less than 12 minutes old stops at once.
+on:
+  schedule:
+    - cron: "4,11,19,26,34,41,49,56 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: headlines
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Read the feeds
+        run: |
+          mkdir -p "$RUNNER_TEMP/live"
+          git fetch --depth 1 origin live && git show FETCH_HEAD:headlines.json > "$RUNNER_TEMP/old.json" || echo "no earlier scan"
+          python3 update/fetch_news.py "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/live/headlines.json" ${{ github.event_name == 'schedule' && '--gap 12' || '' }}
+
+      # The branch "live" holds one file and one commit, so the project's history does not fill up with scans.
+      - name: Save the list
+        run: |
+          cd "$RUNNER_TEMP/live"
+          [ -f headlines.json ] || exit 0
+          git init -q -b live
+          git add headlines.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Headlines"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" live
+
+      # If GitHub skipped the daily run, start it from here.
+      - name: Catch up the daily data
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(for e in schedule workflow_dispatch; do gh run list --workflow site.yml --event $e --limit 1 --json createdAt --jq '.[0].createdAt // empty'; done | sort | tail -1)
+          if [ -z "$last" ] || [ $(( $(date +%s) - $(date -d "$last" +%s) )) -gt 90000 ]; then
+            gh workflow run site.yml -f what=daily
+          fi

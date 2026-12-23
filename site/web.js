@@ -1,4 +1,4 @@
-/* Public website only. Alerts and saved places stay in this browser, files download directly, and prices.json supplies the rupee rate.
+/* Public website only. Alerts and saved places stay in this browser, files download directly, prices.json supplies the rupee rate, and headlines come from the file a GitHub job rewrites about every 15 minutes.
    app.js asks for the same storage and downloads it would use inside Claude, so it needs no second version. */
 (() => {
   const KEY = "agri-desk:", heard = {}, fixed = {}; let days = [];
@@ -13,6 +13,7 @@
   const downloads = {save: async ({filename, data}) => {
     const a = document.createElement("a"), u = URL.createObjectURL(new Blob([data], {type: filename.endsWith(".csv") ? "text/csv" : "application/json"}));
     a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }};
-  self.deskSite = {rates: r => { days = r.days; fixed["live/markets"] = {updatedAt: r.d, quotes: {inr: {value: r.v, date: r.d, prev: r.prev, prevDate: r.prevDate, source: "European Central Bank rates, Frankfurter", url: "https://frankfurter.dev"}}}; }};
+  const REPO = "AnkurAgriculture/india-agri-trade-desk";
+  self.deskSite = {headlines: [`https://raw.githubusercontent.com/${REPO}/live/headlines.json`, `https://api.github.com/repos/${REPO}/contents/headlines.json?ref=live`], rates: r => { days = r.days; fixed["live/markets"] = {updatedAt: r.d, quotes: {inr: {value: r.v, date: r.d, prev: r.prev, prevDate: r.prevDate, source: "European Central Bank rates, Frankfurter", url: "https://frankfurter.dev"}}}; }};
   self.claude = {use: async name => ({db, downloads})[name] || null};
 })();
