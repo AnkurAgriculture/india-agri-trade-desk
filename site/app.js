@@ -460,7 +460,7 @@ function preset(i) { const p = PRE[i]; for (const [id, v] of [["cfob", p.f], ["c
 
 /* ---------- refresh from the web ---------- */
 const when = iso => { const d = new Date(iso); return localDay(d) === localDay() ? "today at " + d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"}) : d.toLocaleDateString("en-GB", {day: "numeric", month: "short"}); };
-const lastLive = () => Object.values(live).map(l => l?.updatedAt || "").sort().at(-1);
+const lastLive = () => ["markets", "news"].map(k => live[k]?.updatedAt || "").sort().at(-1);
 const DAY = /^\d{4}-\d\d-\d\d$/, clip = (s, n) => String(s ?? "").trim().slice(0, n), sane = d => DAY.test(d) && d <= localDay(new Date(Date.now() + 864e5));
 async function save(path, data) { if (!cap.db) return false; try { await cap.db.doc(path).set(data); return true; } catch (e) { console.warn("save failed", path, e?.code || e); return false; } }
 const JOBS = {
