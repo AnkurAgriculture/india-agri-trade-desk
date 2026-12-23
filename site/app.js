@@ -32,7 +32,8 @@ const link = (u, t) => okUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noop
 /* only sites on the source list count: everything a refresh, a scan or a saved copy brings in is checked against it */
 const sites = () => D.trust.flatMap(g => g.v), siteOf = u => { try { const h = new URL(u).hostname; return sites().find(x => x.d.some(d => h === d || h.endsWith("." + d))); } catch { return null; } };
 const trusted = u => okUrl(u) && siteOf(u) ? u : "", ONLY = () => `Use only these sites, and link to the exact page on them: ${sites().flatMap(x => x.d).join(", ")}. Leave out anything you can find only elsewhere.`;
-const vet = (k, v) => !v ? v : k === "markets" || k === "status" ? {...v, [k === "markets" ? "quotes" : "items"]: Object.fromEntries(Object.entries(v.quotes || v.items || {}).filter(([, i]) => trusted(i.url)))} : k === "brief" ? (v.updatedAt >= D.asOf && v.actions?.every(a => trusted(a.url)) ? v : null) : {...v, items: (v.items || []).filter(i => trusted(i.url))};
+const vet = (k, v) => { const r = sift(k, v); return r && Object.keys(r.quotes || r.items || {a: 1}).length ? r : null; }; /* nothing trusted left: as if never refreshed */
+const sift = (k, v) => !v ? v : k === "markets" || k === "status" ? {...v, [k === "markets" ? "quotes" : "items"]: Object.fromEntries(Object.entries(v.quotes || v.items || {}).filter(([, i]) => trusted(i.url)))} : k === "brief" ? (v.updatedAt >= D.asOf && v.actions?.every(a => trusted(a.url)) ? v : null) : {...v, items: (v.items || []).filter(i => trusted(i.url))};
 const TONE = {open: "good", ok: "good", live: "good", helps: "good", partial: "warn", watch: "warn", pending: "warn", closed: "bad", shut: "bad", hurts: "bad"};
 const chip = (state, label) => `<span class="st ${TONE[state] || "talk"}">${esc(label)}</span>`;
 const stat = key => live.status?.items?.[key];
